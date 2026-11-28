@@ -106,7 +106,7 @@ export function PlanBoard({ initial, aujourdhui }: { initial: Donnees; aujourdhu
           <div key={t.label} className={`${carte} !p-2.5`}>
             <div className="text-[10px] font-bold uppercase tracking-wide text-muted">{t.label}</div>
             <div className={`mt-0.5 text-lg font-bold ${t.ok ? "text-green" : "text-ink"}`}>{t.valeur}</div>
-            <div className="text-[10px] text-muted">cette {t.quand === "semaine" ? "semaine" : "période (mois)"}</div>
+            <div className="text-[10px] text-muted">{t.quand === "semaine" ? "cette semaine" : "ce mois-ci"}</div>
           </div>
         ))}
       </div>
@@ -123,7 +123,7 @@ export function PlanBoard({ initial, aujourdhui }: { initial: Donnees; aujourdhu
       {(onglet === "jour" || onglet === "semaine") && (
         <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
           <button onClick={() => setJour(plusJours(jour, onglet === "jour" ? -1 : -7))} className="rounded-lg border border-line px-2.5 py-1 font-bold text-ink">← Avant</button>
-          <span className="font-bold capitalize text-ink">{onglet === "jour" ? dateLongue(jour) : `Semaine du ${dateLongue(lundi)}`}</span>
+          <span className="inline-block font-bold text-ink first-letter:uppercase">{onglet === "jour" ? dateLongue(jour) : `Semaine du ${dateLongue(lundi)}`}</span>
           <button
             onClick={() => {
               const suivant = plusJours(jour, onglet === "jour" ? 1 : 7);
