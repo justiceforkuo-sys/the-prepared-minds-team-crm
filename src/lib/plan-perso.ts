@@ -11,13 +11,13 @@ export const DEBUT_PLAN = "2026-11-30";
 export type Valeur = Record<string, string | number | boolean>;
 export type Donnees = Record<string, Valeur>;
 
-export const RITUELS_JOUR: { id: string; titre: string; detail: string; duree: string }[] = [
-  { id: "audio", titre: "Audio Jim Rohn ou Brian Tracy", detail: "Le matin, pendant le sport.", duree: "30 min" },
-  { id: "sport", titre: "Sport", detail: "Les petites disciplines préparent les grandes.", duree: "" },
-  { id: "lecture", titre: "Lecture, sans exception", detail: "Saute un repas, pas tes 30 minutes.", duree: "30 min" },
-  { id: "priere", titre: "Temps de prière", detail: "", duree: "" },
-  { id: "idee", titre: "Une idée capturée", detail: "", duree: "" },
-  { id: "journal", titre: "Journal du soir", detail: "3 indices observés et ce que j'ai semé.", duree: "10 min" },
+export const RITUELS_JOUR: { id: string; court: string; titre: string; detail: string; duree: string }[] = [
+  { id: "audio", court: "Audio", titre: "Audio Jim Rohn ou Brian Tracy", detail: "Le matin, pendant le sport.", duree: "30 min" },
+  { id: "sport", court: "Sport", titre: "Sport", detail: "Les petites disciplines préparent les grandes.", duree: "" },
+  { id: "lecture", court: "Lecture", titre: "Lecture, sans exception", detail: "Saute un repas, pas tes 30 minutes.", duree: "30 min" },
+  { id: "priere", court: "Prière", titre: "Temps de prière", detail: "", duree: "" },
+  { id: "idee", court: "Idée", titre: "Une idée capturée", detail: "", duree: "" },
+  { id: "journal", court: "Journal", titre: "Journal du soir", detail: "3 indices observés et ce que j'ai semé.", duree: "10 min" },
 ];
 
 export const MALADIES: { id: string; nom: string; signal: string; remede: string }[] = [
@@ -127,9 +127,34 @@ export function indicateurs(donnees: Donnees, aujourdhui: string): Indicateurs {
   return {
     lecture: jours.filter((j) => j?.lecture === true).length,
     journal: jours.filter((j) => j?.journal === true).length,
-    semenceEcrite: SEMENCES.some((s) => Number(semaine[s.id]) > 0) || !!String(semaine.semence ?? "").trim(),
+    semenceEcrite: semaine.semence_ecrite === true || SEMENCES.some((s) => Number(semaine[s.id]) > 0) || !!String(semaine.semence ?? "").trim(),
     semenceTenue: semaine.tenue === true,
     diners: donnees[`mois:${mois}`]?.diner === true ? 1 : 0,
     pagesLivre,
   };
 }
+
+/** Les rendez-vous hebdomadaires à cocher (vendredi et dimanche). */
+export const RITUELS_SEMAINE: { id: string; jour: string; titre: string }[] = [
+  { id: "chiffres", jour: "Ven.", titre: "Rituel des chiffres (les 5 indicateurs)" },
+  { id: "miroir_fait", jour: "Ven.", titre: "Question du miroir" },
+  { id: "autodiag", jour: "Ven.", titre: "Autodiagnostic des maladies de l'attitude" },
+  { id: "tenue", jour: "Ven.", titre: "Semence de la semaine tenue" },
+  { id: "gameplan", jour: "Dim.", titre: "Game plan de la semaine écrit" },
+  { id: "semence_ecrite", jour: "Dim.", titre: "Semence de la semaine écrite" },
+  { id: "vision_relue", jour: "Dim.", titre: "Vision à 5 ans relue" },
+];
+
+export const RITUELS_MOIS: { id: string; titre: string }[] = [
+  { id: "diner_reserve", titre: "Dîner d'écoute réservé" },
+  { id: "diner", titre: "Dîner d'écoute fait (2 h)" },
+  { id: "inventaire", titre: "Inventaire de la loi de l'usage (20 min)" },
+];
+
+/** Raccourcis du journal : où ai-je observé un indice ? */
+export const INDICES_OBSERVES: { id: string; label: string }[] = [
+  { id: "ind_main", label: "Poignée de main, posture" },
+  { id: "ind_ecoute", label: "Écoute, questions" },
+  { id: "ind_closing", label: "Conclusion" },
+  { id: "ind_relance", label: "Relance" },
+];

@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { VoiceTextarea } from "@/components/voice-textarea";
 import {
   DEBUT_PLAN,
   FORMATION_BLOCS,
+  INDICES_OBSERVES,
   JALONS,
   MALADIES,
   QUATRE_QUESTIONS,
   RITUELS_JOUR,
+  RITUELS_MOIS,
+  RITUELS_SEMAINE,
   SEMENCES,
   indicateurs,
   jourDuPlan,
@@ -21,14 +25,15 @@ import { enregistrerPlan } from "./actions";
 
 type Onglet = "jour" | "semaine" | "fondations" | "plan90";
 const ONGLETS: { id: Onglet; label: string }[] = [
-  { id: "jour", label: "Aujourd'hui" },
+  { id: "jour", label: "Mes rituels" },
   { id: "semaine", label: "Semaine et mois" },
   { id: "fondations", label: "Mes fondations" },
   { id: "plan90", label: "90 jours" },
 ];
 
 const carte = "rounded-2xl border border-line bg-card p-3.5";
-const champ = "w-full rounded-lg border border-line bg-card-alt px-3 py-2 text-sm text-ink";
+
+const JOURS = ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"];
 
 const dateLongue = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -39,48 +44,85 @@ export function PlanBoard({ initial, aujourdhui }: { initial: Donnees; aujourdhu
   const [jour, setJour] = useState(aujourdhui);
   const [message, setMessage] = useState<string | null>(null);
 
-  const lire = (cle: string): Valeur => donnees[cle] ?? {};
-  const ecrire = (cle: string, patch: Valeur) => setDonnees((d) => ({ ...d, [cle]: { ...(d[cle] ?? {}), ...patch } }));
+  // Copie toujours à jour des données, pour que l'enregistrement différé envoie la dernière version.
+  const courant = useRef(initial);
+  const attente = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
-  const sauver = async (cle: string, valeur: Valeur) => {
+  const lire = (cle: string): Valeur => donnees[cle] ?? {};
+  const ecrire = (cle: string, patch: Valeur) => {
+    courant.current = { ...courant.current, [cle]: { ...(courant.current[cle] ?? {}), ...patch } };
+    setDonnees(courant.current);
+  };
+
+  const sauver = async (cle: string) => {
+    clearTimeout(attente.current.get(cle));
+    attente.current.delete(cle);
     setMessage("Enregistrement…");
-    const r = await enregistrerPlan(cle, valeur);
+    const r = await enregistrerPlan(cle, courant.current[cle] ?? {});
     setMessage(r.ok ? "Enregistré." : r.error);
   };
-  /** Case à cocher ou choix : enregistré immédiatement. */
+  /** Case à cocher ou compteur : enregistré immédiatement. */
   const basculer = (cle: string, patch: Valeur) => {
     ecrire(cle, patch);
-    void sauver(cle, { ...lire(cle), ...patch });
+    void sauver(cle);
+  };
+  /** Texte écrit ou dicté : enregistré tout seul après une courte pause. */
+  const saisir = (cle: string, patch: Valeur) => {
+    ecrire(cle, patch);
+    setMessage("…");
+    clearTimeout(attente.current.get(cle));
+    attente.current.set(cle, setTimeout(() => void sauver(cle), 900));
   };
 
+  // En quittant la page, ce qui attend encore est envoyé.
+  useEffect(() => {
+    const enAttente = attente.current;
+    return () => {
+      for (const [cle, minuterie] of enAttente) {
+        clearTimeout(minuterie);
+        void enregistrerPlan(cle, courant.current[cle] ?? {});
+      }
+    };
+  }, []);
+
   const texte = (cle: string, nom: string, label: string, lignes = 2, aide = "") => (
-    <label className="mt-2 block">
-      <span className="text-xs font-bold text-ink">{label}</span>
-      {aide && <span className="ml-1.5 text-[11px] text-muted">{aide}</span>}
-      <textarea
-        rows={lignes}
-        value={String(lire(cle)[nom] ?? "")}
-        onChange={(e) => ecrire(cle, { [nom]: e.target.value })}
-        onBlur={() => void sauver(cle, lire(cle))}
-        className={`${champ} mt-1`}
-      />
-    </label>
+    <div className="mt-2">
+      <div className="mb-1">
+        <span className="text-xs font-bold text-ink">{label}</span>
+        {aide && <span className="ml-1.5 text-[11px] text-muted">{aide}</span>}
+      </div>
+      <VoiceTextarea key={`${cle}:${nom}`} value={String(lire(cle)[nom] ?? "")} onChange={(v) => saisir(cle, { [nom]: v })} rows={lignes} placeholder="Écris, ou appuie sur le micro pour dicter." className="!text-sm" />
+    </div>
   );
 
-  const caseACocher = (cle: string, nom: string, label: string, detail = "") => (
-    <label className="flex cursor-pointer items-start gap-2.5 py-1.5">
-      <input type="checkbox" checked={lire(cle)[nom] === true} onChange={(e) => basculer(cle, { [nom]: e.target.checked })} className="mt-0.5 h-4 w-4 flex-shrink-0 accent-[var(--color-gold)]" />
-      <span className="text-sm text-ink">
-        {label}
-        {detail && <span className="block text-[11px] text-muted">{detail}</span>}
-      </span>
-    </label>
+  const coche = (cle: string, nom: string, titre: string, desactive = false) => (
+    <input
+      type="checkbox"
+      aria-label={titre}
+      checked={lire(cle)[nom] === true}
+      disabled={desactive}
+      onChange={(e) => basculer(cle, { [nom]: e.target.checked })}
+      className="h-6 w-6 cursor-pointer accent-[var(--color-gold)] disabled:cursor-default disabled:opacity-25"
+    />
   );
+
+  const compteur = (cle: string, nom: string, titre: string) => {
+    const v = Number(lire(cle)[nom]) || 0;
+    const bouton = "h-8 w-8 flex-shrink-0 rounded-lg border border-line text-base font-bold text-ink disabled:opacity-30";
+    return (
+      <span className="inline-flex items-center gap-1">
+        <button type="button" aria-label={`Moins : ${titre}`} disabled={v <= 0} onClick={() => basculer(cle, { [nom]: Math.max(0, (Number(courant.current[cle]?.[nom]) || 0) - 1) })} className={bouton}>−</button>
+        <span className="w-6 text-center text-sm font-bold text-ink">{v}</span>
+        <button type="button" aria-label={`Plus : ${titre}`} disabled={v >= 999} onClick={() => basculer(cle, { [nom]: (Number(courant.current[cle]?.[nom]) || 0) + 1 })} className={bouton}>+</button>
+      </span>
+    );
+  };
 
   const cleJour = `jour:${jour}`;
   const lundi = lundiDe(jour);
   const cleSemaine = `semaine:${lundi}`;
   const cleMois = `mois:${jour.slice(0, 7)}`;
+  const semaine = Array.from({ length: 7 }, (_, i) => plusJours(lundi, i));
   const ind = indicateurs(donnees, aujourdhui);
   const n = jourDuPlan(aujourdhui);
 
@@ -122,14 +164,14 @@ export function PlanBoard({ initial, aujourdhui }: { initial: Donnees; aujourdhu
 
       {(onglet === "jour" || onglet === "semaine") && (
         <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
-          <button onClick={() => setJour(plusJours(jour, onglet === "jour" ? -1 : -7))} className="rounded-lg border border-line px-2.5 py-1 font-bold text-ink">← Avant</button>
-          <span className="inline-block font-bold text-ink first-letter:uppercase">{onglet === "jour" ? dateLongue(jour) : `Semaine du ${dateLongue(lundi)}`}</span>
+          <button onClick={() => setJour(plusJours(jour, -7))} className="rounded-lg border border-line px-2.5 py-1 font-bold text-ink">← Semaine avant</button>
+          <span className="font-bold text-ink">Semaine du {dateLongue(lundi)}</span>
           <button
             onClick={() => {
-              const suivant = plusJours(jour, onglet === "jour" ? 1 : 7);
+              const suivant = plusJours(jour, 7);
               setJour(suivant > aujourdhui ? aujourdhui : suivant);
             }}
-            disabled={jour >= aujourdhui}
+            disabled={lundi >= lundiDe(aujourdhui)}
             className="rounded-lg border border-line px-2.5 py-1 font-bold text-ink disabled:opacity-40"
           >
             Après →
@@ -141,22 +183,65 @@ export function PlanBoard({ initial, aujourdhui }: { initial: Donnees; aujourdhu
       )}
 
       {onglet === "jour" && (
-        <div key={jour} className="flex flex-col gap-3">
-          <div className={carte}>
-            <div className="flex items-center justify-between">
-              <div className="text-sm font-bold text-ink">Mes rituels</div>
-              <div className="text-xs text-muted">{rituelsFaits(lire(cleJour))} / {RITUELS_JOUR.length}</div>
-            </div>
-            <div className="mt-1">
-              {RITUELS_JOUR.map((r) => (
-                <div key={r.id}>{caseACocher(cleJour, r.id, r.duree ? `${r.titre} (${r.duree})` : r.titre, r.detail)}</div>
+        <div className="flex flex-col gap-3">
+          <div className={`${carte} overflow-x-auto !p-2`}>
+            <table className="w-full border-collapse text-xs">
+              <thead>
+                <tr>
+                  <th className="p-1.5 text-left font-bold text-muted">Rituel</th>
+                  {semaine.map((d, i) => (
+                    <th key={d} className={`p-0.5 ${d === jour ? "bg-card-alt" : ""}`}>
+                      <button type="button" disabled={d > aujourdhui} onClick={() => setJour(d)} className={`w-full rounded-md px-1 py-1 text-center disabled:opacity-40 ${d === jour ? "bg-gold text-night" : "text-muted"}`} title="Choisir ce jour pour le journal">
+                        <span className="block text-[10px] font-bold">{JOURS[i]}</span>
+                        <span className="block text-xs font-bold">{Number(d.slice(8))}</span>
+                      </button>
+                    </th>
+                  ))}
+                  <th className="hidden p-1.5 font-bold text-muted sm:table-cell">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {RITUELS_JOUR.map((r) => (
+                  <tr key={r.id} className="border-t border-line">
+                    <th className="p-1.5 text-left font-bold text-ink" title={r.detail || r.titre}>
+                      <span className="sm:hidden">{r.court}</span>
+                      <span className="hidden sm:inline">{r.titre}</span>
+                      {r.duree && <span className="hidden font-normal text-muted sm:inline"> · {r.duree}</span>}
+                    </th>
+                    {semaine.map((d) => (
+                      <td key={d} className={`p-0.5 text-center ${d === jour ? "bg-card-alt" : ""}`}>
+                        {coche(`jour:${d}`, r.id, `${r.titre}, ${dateLongue(d)}`, d > aujourdhui)}
+                      </td>
+                    ))}
+                    <td className="hidden p-1.5 text-center font-bold text-ink sm:table-cell">{semaine.filter((d) => lire(`jour:${d}`)[r.id] === true).length} / 7</td>
+                  </tr>
+                ))}
+                <tr className="border-t border-line">
+                  <th className="p-1.5 text-left font-bold text-muted">Fait</th>
+                  {semaine.map((d) => (
+                    <td key={d} className={`p-0.5 text-center text-[11px] text-muted ${d === jour ? "bg-card-alt" : ""}`}>
+                      {rituelsFaits(lire(`jour:${d}`))}/{RITUELS_JOUR.length}
+                    </td>
+                  ))}
+                  <td className="hidden sm:table-cell" />
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div key={jour} className={carte}>
+            <div className="text-sm font-bold text-ink">Journal · {dateLongue(jour)}</div>
+            <div className="mt-2 text-xs font-bold text-ink">Où ai-je observé des indices ?</div>
+            <div className="mt-1 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              {INDICES_OBSERVES.map((o) => (
+                <label key={o.id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-2 py-1.5 text-xs text-ink">
+                  {coche(cleJour, o.id, o.label)}
+                  {o.label}
+                </label>
               ))}
             </div>
-          </div>
-          <div className={carte}>
-            <div className="text-sm font-bold text-ink">Journal du soir</div>
-            {texte(cleJour, "indices", "3 indices observés", 3, "Le succès laisse des indices : comment il serre la main, conclut, relance.")}
-            {texte(cleJour, "seme", "Ce que j'ai semé aujourd'hui")}
+            {texte(cleJour, "indices", "3 indices observés", 3, "Le succès laisse des indices.")}
+            {texte(cleJour, "seme", "Ce que j'ai semé")}
             {texte(cleJour, "idee_texte", "Idée capturée")}
             {texte(cleJour, "victoire", "Mes victoires", 2, "À relire les jours de doute.")}
           </div>
@@ -165,69 +250,98 @@ export function PlanBoard({ initial, aujourdhui }: { initial: Donnees; aujourdhu
 
       {onglet === "semaine" && (
         <div key={lundi} className="flex flex-col gap-3">
-          <div className={carte}>
-            <div className="text-sm font-bold text-ink">Dimanche : game plan et semence de la semaine (45 min)</div>
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
-              {SEMENCES.map((s) => (
-                <label key={s.id} className="text-xs text-muted">
-                  {s.label} (objectif)
-                  <input
-                    type="number"
-                    min={0}
-                    max={999}
-                    value={lire(cleSemaine)[s.id] === undefined ? "" : String(lire(cleSemaine)[s.id])}
-                    onChange={(e) => ecrire(cleSemaine, { [s.id]: Number(e.target.value) || 0 })}
-                    onBlur={() => void sauver(cleSemaine, lire(cleSemaine))}
-                    className={`${champ} mt-1`}
-                  />
-                </label>
-              ))}
-            </div>
-            {texte(cleSemaine, "semence", "Mon game plan de la semaine", 4, "Chargé d'action massive, sinon je le refais.")}
-            {caseACocher(cleSemaine, "vision_relue", "J'ai relu ma vision à 5 ans")}
-            <label className="mt-1 block text-xs text-muted">
-              Pages écrites du livre sur le closing (30 min, 1 page minimum)
-              <input
-                type="number"
-                min={0}
-                max={200}
-                value={lire(cleSemaine).pages === undefined ? "" : String(lire(cleSemaine).pages)}
-                onChange={(e) => ecrire(cleSemaine, { pages: Number(e.target.value) || 0 })}
-                onBlur={() => void sauver(cleSemaine, lire(cleSemaine))}
-                className={`${champ} mt-1`}
-              />
-            </label>
+          <div className={`${carte} overflow-x-auto !p-2`}>
+            <table className="w-full border-collapse text-xs">
+              <thead className="text-muted">
+                <tr>
+                  <th className="p-1.5 text-left font-bold">Quand</th>
+                  <th className="p-1.5 text-left font-bold">Rendez-vous de la semaine</th>
+                  <th className="p-1.5 font-bold">Fait</th>
+                </tr>
+              </thead>
+              <tbody>
+                {RITUELS_SEMAINE.map((r) => (
+                  <tr key={r.id} className="border-t border-line">
+                    <td className="p-1.5 text-muted">{r.jour}</td>
+                    <td className="p-1.5 font-bold text-ink">{r.titre}</td>
+                    <td className="p-1.5 text-center">{coche(cleSemaine, r.id, r.titre)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className={`${carte} overflow-x-auto !p-2`}>
+            <table className="w-full border-collapse text-xs">
+              <thead className="text-muted">
+                <tr>
+                  <th className="p-1.5 text-left font-bold">Ma semence</th>
+                  <th className="p-1.5 font-bold">Objectif</th>
+                  <th className="p-1.5 font-bold">Fait</th>
+                </tr>
+              </thead>
+              <tbody>
+                {SEMENCES.map((x) => (
+                  <tr key={x.id} className="border-t border-line">
+                    <td className="p-1.5 font-bold text-ink">{x.label}</td>
+                    <td className="p-1.5 text-center">{compteur(cleSemaine, x.id, `objectif ${x.label}`)}</td>
+                    <td className="p-1.5 text-center">{compteur(cleSemaine, `fait_${x.id}`, `fait ${x.label}`)}</td>
+                  </tr>
+                ))}
+                <tr className="border-t border-line">
+                  <td className="p-1.5 font-bold text-ink">Pages du livre sur le closing</td>
+                  <td className="p-1.5 text-center text-sm font-bold text-ink">1</td>
+                  <td className="p-1.5 text-center">{compteur(cleSemaine, "pages", "pages écrites")}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className={`${carte} overflow-x-auto !p-2`}>
+            <table className="w-full border-collapse text-xs">
+              <thead className="text-muted">
+                <tr>
+                  <th className="p-1.5 font-bold">Touché</th>
+                  <th className="p-1.5 text-left font-bold">Maladie de l&apos;attitude</th>
+                  <th className="p-1.5 text-left font-bold">Remède</th>
+                </tr>
+              </thead>
+              <tbody>
+                {MALADIES.map((m) => (
+                  <tr key={m.id} className={`border-t border-line align-top ${lire(cleSemaine)[`m_${m.id}`] === true ? "bg-card-alt" : ""}`}>
+                    <td className="p-1.5 text-center">{coche(cleSemaine, `m_${m.id}`, m.nom)}</td>
+                    <td className="p-1.5">
+                      <span className="block font-bold text-ink">{m.nom}</span>
+                      <span className="text-muted">{m.signal}</span>
+                    </td>
+                    <td className="p-1.5 text-ink">{m.remede}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
 
           <div className={carte}>
-            <div className="text-sm font-bold text-ink">Vendredi : chiffres, miroir et autodiagnostic (30 min)</div>
-            {caseACocher(cleSemaine, "tenue", "J'ai tenu ma semence de la semaine")}
+            <div className="text-sm font-bold text-ink">En quelques mots (écris ou dicte)</div>
+            {texte(cleSemaine, "semence", "Mon game plan de la semaine", 4, "Chargé d'action massive, sinon je le refais.")}
             {texte(cleSemaine, "miroir", "Si je n'aime pas la récolte, qu'ai-je semé ?")}
-            <div className="mt-2 text-xs font-bold text-ink">Quelle maladie de l&apos;attitude m&apos;a touché ?</div>
-            <div className="mt-1 flex flex-col gap-1.5">
-              {MALADIES.map((m) => {
-                const choisie = lire(cleSemaine).maladie === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    onClick={() => basculer(cleSemaine, { maladie: choisie ? "" : m.id })}
-                    className={`rounded-xl border p-2.5 text-left text-xs ${choisie ? "border-gold bg-card-alt" : "border-line"}`}
-                  >
-                    <span className="font-bold text-ink">{m.nom}</span> <span className="text-muted">· {m.signal}</span>
-                    {choisie && <span className="mt-1 block text-ink">Remède : {m.remede}</span>}
-                  </button>
-                );
-              })}
-            </div>
             {texte(cleSemaine, "remede", "Un mot, et mon remède pour la semaine suivante")}
           </div>
 
           <div className={carte}>
             <div className="text-sm font-bold text-ink">Une fois par mois</div>
-            {caseACocher(cleMois, "diner", "Dîner d'écoute fait (2 h avec quelqu'un qui a déjà ce que je veux)")}
+            <table className="mt-1 w-full border-collapse text-xs">
+              <tbody>
+                {RITUELS_MOIS.map((r) => (
+                  <tr key={r.id} className="border-t border-line">
+                    <td className="p-1.5 font-bold text-ink">{r.titre}</td>
+                    <td className="p-1.5 text-right">{coche(cleMois, r.id, r.titre)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             {texte(cleMois, "invite", "Qui j'invite", 1)}
             {texte(cleMois, "notes_diner", "Ce que j'ai noté", 3)}
-            {caseACocher(cleMois, "inventaire", "Inventaire de la loi de l'usage fait (20 min)")}
             {texte(cleMois, "talent", "Quel talent dort ?", 2, "Parole en public, closing, écriture… Un talent inutilisé diminue.")}
           </div>
         </div>
@@ -273,14 +387,23 @@ export function PlanBoard({ initial, aujourdhui }: { initial: Donnees; aujourdhu
             <div key={p.phase} className={carte}>
               <div className="text-sm font-bold text-ink">{p.phase}</div>
               <div className="text-[11px] text-muted">{p.periode}</div>
-              <div className="mt-1">
-                {p.items.map((j) => {
-                  const fait = lire("jalons")[j.id] === true;
-                  const retard = !fait && !!j.echeance && j.echeance < aujourdhui;
-                  const detail = j.echeance ? `${retard ? "En retard · " : ""}avant le ${dateLongue(j.echeance)}` : "";
-                  return <div key={j.id}>{caseACocher("jalons", j.id, j.texte, detail)}</div>;
-                })}
-              </div>
+              <table className="mt-1 w-full border-collapse text-xs">
+                <tbody>
+                  {p.items.map((j) => {
+                    const fait = lire("jalons")[j.id] === true;
+                    const retard = !fait && !!j.echeance && j.echeance < aujourdhui;
+                    return (
+                      <tr key={j.id} className="border-t border-line align-top">
+                        <td className="w-9 p-1.5">{coche("jalons", j.id, j.texte)}</td>
+                        <td className="p-1.5 font-bold text-ink">{j.texte}</td>
+                        <td className={`whitespace-nowrap p-1.5 text-right ${retard ? "font-bold text-red" : "text-muted"}`}>
+                          {j.echeance ? `${retard ? "En retard · " : ""}${j.echeance.slice(8)}/${j.echeance.slice(5, 7)}` : ""}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           ))}
           <details className={carte}>

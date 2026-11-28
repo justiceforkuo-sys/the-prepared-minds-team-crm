@@ -48,6 +48,14 @@ export function VoiceTextarea({
   }, [value]);
   const recRef = useRef<SR | null>(null);
   const mediaRef = useRef<MediaRecorder | null>(null);
+  // Si la zone disparaît (changement d'onglet), le micro ne doit pas rester ouvert.
+  useEffect(
+    () => () => {
+      recRef.current?.stop();
+      if (mediaRef.current && mediaRef.current.state !== "inactive") mediaRef.current.stop();
+    },
+    [],
+  );
 
   const append = (text: string) => onChange(join(valueRef.current, text));
 
