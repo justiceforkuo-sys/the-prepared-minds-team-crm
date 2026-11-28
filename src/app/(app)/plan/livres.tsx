@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { DEBUT_PLAN, OBJECTIF_LIVRES, livresAttendus, type Donnees, type Valeur } from "@/lib/plan-perso";
 
+const PAGES_PAR_JOUR = 40;
 const champ = "w-full rounded-lg border border-line bg-card-alt px-3 py-2 text-sm text-ink";
 
 /** Tableau des livres : une ligne par livre (clé « livre:… »), à cocher en cours, lu, ou déjà lu avant. */
@@ -12,7 +13,7 @@ export function Livres({ donnees, aujourdhui, basculer }: { donnees: Donnees; au
 
   const livres = Object.entries(donnees)
     .filter(([cle, v]) => cle.startsWith("livre:") && v.retire !== true)
-    .map(([cle, v]) => ({ cle, titre: String(v.titre ?? ""), auteur: String(v.auteur ?? ""), statut: String(v.statut ?? "a_lire"), ordre: Number(v.ordre) || 0 }))
+    .map(([cle, v]) => ({ cle, titre: String(v.titre ?? ""), auteur: String(v.auteur ?? ""), statut: String(v.statut ?? "a_lire"), ordre: Number(v.ordre) || 0, pages: Number(v.pages) || 0, finirLe: String(v.finir_le ?? ""), note: String(v.note ?? "") }))
     .sort((a, b) => a.ordre - b.ordre);
   const lus = livres.filter((l) => l.statut === "lu").length;
   const enCours = livres.filter((l) => l.statut === "en_cours").length;
@@ -51,6 +52,9 @@ export function Livres({ donnees, aujourdhui, basculer }: { donnees: Donnees; au
             : `Attendu à ce jour : ${attendus}. ${avance < 0 ? `${-avance} livre(s) de retard.` : avance > 0 ? `${avance} livre(s) d'avance.` : "Tu es dans le rythme."}`}
         </p>
         <p className="mt-1 text-xs text-muted">
+          Rythme : {PAGES_PAR_JOUR} pages par jour, dans l&apos;ordre de la liste (nombres de pages approximatifs).
+        </p>
+        <p className="mt-1 text-xs text-muted">
           {enCours} en cours · {livres.length} sur ta liste{livres.length < OBJECTIF_LIVRES ? ` · encore ${OBJECTIF_LIVRES - livres.length} à choisir` : ""}
         </p>
       </div>
@@ -67,11 +71,19 @@ export function Livres({ donnees, aujourdhui, basculer }: { donnees: Donnees; au
             </tr>
           </thead>
           <tbody>
-            {livres.map((l) => (
+            {livres.map((l, rang) => (
               <tr key={l.cle} className={`border-t border-line ${l.statut === "en_cours" ? "bg-card-alt" : ""}`}>
                 <td className="p-1.5">
-                  <span className={`block font-bold ${l.statut === "lu" ? "text-green" : "text-ink"}`}>{l.titre}</span>
-                  <span className="text-muted">{l.auteur}</span>
+                  <span className={`block font-bold ${l.statut === "lu" ? "text-green" : "text-ink"}`}>
+                    {rang + 1}. {l.titre}
+                  </span>
+                  <span className="block text-muted">{l.auteur}</span>
+                  {(l.pages > 0 || l.note) && (
+                    <span className={`block text-[11px] ${l.finirLe && l.finirLe < aujourdhui && l.statut !== "lu" && l.statut !== "avant" ? "font-bold text-red" : "text-muted"}`}>
+                      {l.pages > 0 ? `~${l.pages} pages` : l.note}
+                      {l.finirLe ? ` · à finir le ${l.finirLe.slice(8)}/${l.finirLe.slice(5, 7)}` : ""}
+                    </span>
+                  )}
                 </td>
                 {case_(l.cle, "en_cours", l.statut, `En cours : ${l.titre}`)}
                 {case_(l.cle, "lu", l.statut, `Lu : ${l.titre}`)}
