@@ -13,8 +13,9 @@ export function Livres({ donnees, aujourdhui, basculer }: { donnees: Donnees; au
 
   const livres = Object.entries(donnees)
     .filter(([cle, v]) => cle.startsWith("livre:") && v.retire !== true)
-    .map(([cle, v]) => ({ cle, titre: String(v.titre ?? ""), auteur: String(v.auteur ?? ""), statut: String(v.statut ?? "a_lire"), ordre: Number(v.ordre) || 0, pages: Number(v.pages) || 0, finirLe: String(v.finir_le ?? ""), note: String(v.note ?? "") }))
+    .map(([cle, v]) => ({ cle, titre: String(v.titre ?? ""), auteur: String(v.auteur ?? ""), statut: String(v.statut ?? "a_lire"), ordre: Number(v.ordre) || 0, pages: Number(v.pages) || 0, finirLe: String(v.finir_le ?? ""), note: String(v.note ?? ""), source: String(v.source ?? ""), aAcheter: v.a_acheter === true }))
     .sort((a, b) => a.ordre - b.ordre);
+  const aAcheter = livres.filter((l) => l.aAcheter);
   const lus = livres.filter((l) => l.statut === "lu").length;
   const enCours = livres.filter((l) => l.statut === "en_cours").length;
   const attendus = livresAttendus(aujourdhui);
@@ -59,6 +60,34 @@ export function Livres({ donnees, aujourdhui, basculer }: { donnees: Donnees; au
         </p>
       </div>
 
+      {aAcheter.length > 0 && (
+        <details className="rounded-2xl border border-gold bg-card p-3.5">
+          <summary className="cursor-pointer text-sm font-bold text-ink">À acheter ({aAcheter.length})</summary>
+          <p className="mt-1 text-[11px] text-muted">Coche « Acheté » : le livre quitte cette liste et reste dans ton tableau de lecture.</p>
+          <table className="mt-2 w-full border-collapse text-xs">
+            <tbody>
+              {aAcheter.map((l) => (
+                <tr key={l.cle} className="border-t border-line">
+                  <td className="p-1.5">
+                    <span className="block font-bold text-ink">{l.titre}</span>
+                    <span className="text-muted">
+                      {l.auteur}
+                      {l.source ? ` · ${l.source}` : ""}
+                    </span>
+                  </td>
+                  <td className="whitespace-nowrap p-1.5 text-right">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-muted">
+                      Acheté
+                      <input type="checkbox" checked={false} onChange={() => basculer(l.cle, { a_acheter: false })} className="h-6 w-6 cursor-pointer accent-[var(--color-gold)]" />
+                    </label>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
+
       <div className="overflow-x-auto rounded-2xl border border-line bg-card p-2">
         <table className="w-full border-collapse text-xs">
           <thead className="text-muted">
@@ -77,7 +106,10 @@ export function Livres({ donnees, aujourdhui, basculer }: { donnees: Donnees; au
                   <span className={`block font-bold ${l.statut === "lu" ? "text-green" : "text-ink"}`}>
                     {rang + 1}. {l.titre}
                   </span>
-                  <span className="block text-muted">{l.auteur}</span>
+                  <span className="block text-muted">
+                    {l.auteur}
+                    {l.aAcheter && <span className="ml-1.5 rounded-full border border-gold px-1.5 text-[10px] font-bold text-gold-light">à acheter</span>}
+                  </span>
                   {(l.pages > 0 || l.note) && (
                     <span className={`block text-[11px] ${l.finirLe && l.finirLe < aujourdhui && l.statut !== "lu" && l.statut !== "avant" ? "font-bold text-red" : "text-muted"}`}>
                       {l.pages > 0 ? `~${l.pages} pages` : l.note}
