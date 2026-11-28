@@ -22,11 +22,13 @@ import {
   type Valeur,
 } from "@/lib/plan-perso";
 import { enregistrerPlan } from "./actions";
+import { Livres } from "./livres";
 
-type Onglet = "jour" | "semaine" | "fondations" | "plan90";
+type Onglet = "jour" | "semaine" | "livres" | "fondations" | "plan90";
 const ONGLETS: { id: Onglet; label: string }[] = [
   { id: "jour", label: "Mes rituels" },
   { id: "semaine", label: "Semaine et mois" },
+  { id: "livres", label: "Mes livres" },
   { id: "fondations", label: "Mes fondations" },
   { id: "plan90", label: "90 jours" },
 ];
@@ -346,6 +348,8 @@ export function PlanBoard({ initial, aujourdhui }: { initial: Donnees; aujourdhu
           </div>
         </div>
       )}
+
+      {onglet === "livres" && <Livres donnees={donnees} aujourdhui={aujourdhui} basculer={basculer} />}
 
       {onglet === "fondations" && (
         <div className="flex flex-col gap-3">

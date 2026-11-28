@@ -158,3 +158,12 @@ export const INDICES_OBSERVES: { id: string; label: string }[] = [
   { id: "ind_closing", label: "Conclusion" },
   { id: "ind_relance", label: "Relance" },
 ];
+
+/** Objectif de lecture sur 12 mois à partir du début du plan. */
+export const OBJECTIF_LIVRES = 54;
+
+/** Nombre de livres qu'il faudrait avoir terminés à cette date pour tenir le rythme. */
+export function livresAttendus(aujourdhui: string): number {
+  const jours = Math.min(365, Math.max(0, jourDuPlan(aujourdhui)));
+  return Math.floor((OBJECTIF_LIVRES * jours) / 365);
+}

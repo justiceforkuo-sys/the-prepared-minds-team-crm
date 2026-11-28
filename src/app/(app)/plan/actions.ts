@@ -8,7 +8,7 @@ import { createClient } from "@/utils/supabase/server";
 
 export type PlanResult = { ok: true } | { ok: false; error: string };
 
-const CLE = /^(jour:\d{4}-\d{2}-\d{2}|semaine:\d{4}-\d{2}-\d{2}|mois:\d{4}-\d{2}|fondations|jalons)$/;
+const CLE = /^(jour:\d{4}-\d{2}-\d{2}|semaine:\d{4}-\d{2}-\d{2}|mois:\d{4}-\d{2}|livre:[a-z0-9-]{1,32}|fondations|jalons)$/;
 
 /** Enregistre un bloc du plan. La RLS limite l'écriture au propriétaire (client de session, pas le rôle service). */
 export async function enregistrerPlan(cle: string, valeur: Valeur): Promise<PlanResult> {
