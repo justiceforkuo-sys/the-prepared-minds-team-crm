@@ -3,6 +3,8 @@ import { createClient } from "@/utils/supabase/server";
 import { brusselsNow, daysSince, mondayOf, toISO } from "@/lib/pilotage";
 import { FOLLOW_UP_COLUMNS, TERMINAL_STAGES_FILTER, WEEK_HORIZON_DAYS, addDaysIso, bucketFollowUps, type FollowUpRow } from "@/lib/follow-ups";
 import { TodayBoard } from "./today-board";
+import { PlanCard } from "./plan/plan-card";
+import { peutVoirPlanPerso } from "@/lib/plan-perso";
 import { CandidatesToCall, type CallbackCandidate } from "./candidates-to-call";
 import { ParcoursAlerts } from "./parcours-alerts";
 import { RattrapageAlerts } from "./rattrapage-alerts";
@@ -230,6 +232,7 @@ export default async function TodayPage() {
       <h2 className="mb-4 mt-0.5 font-serif text-xl font-semibold text-ink">
         Bonjour, {person.name.split(" ")[0]}
       </h2>
+      {peutVoirPlanPerso(person) && <PlanCard personId={person.id} aujourdhui={today} />}
       <DailyNumbers
         personId={person.id}
         today={today}

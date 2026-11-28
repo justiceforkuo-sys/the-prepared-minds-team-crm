@@ -24,6 +24,7 @@ import {
   PhoneCall,
   Clock,
   ClipboardCheck,
+  Flame,
 } from "lucide-react";
 
 export interface NavItem {
@@ -34,10 +35,13 @@ export interface NavItem {
   trialHidden?: boolean;
   /** masqué pour un nouveau collaborateur avant FT2 / JFA II (le LinkedIn est proposé après) */
   newcomerHidden?: boolean;
+  /** réservé à la personne qui a son plan personnel */
+  planPersoOnly?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Aujourd'hui", icon: Sunrise },
+  { href: "/plan", label: "Mon plan", icon: Flame, planPersoOnly: true },
   { href: "/dashboard", label: "Tableau", icon: LayoutDashboard },
   { href: "/prospects", label: "Prospects", icon: Users },
   { href: "/appels", label: "Appels", icon: PhoneCall },
