@@ -6,6 +6,7 @@ import type { DailySpend } from "./daily-section";
 import type { Frais, FraisPct } from "./frais-section";
 import type { Revenu } from "./revenus-section";
 import type { Recu } from "./recus-section";
+import type { ImpotLigne } from "./impots-section";
 import type { DeductibleSaving, Expense, FinancialSettings, PayoutHistoryRow, SavingsGoal } from "@/types/database";
 
 export default async function FinancesPage() {
@@ -20,7 +21,7 @@ export default async function FinancesPage() {
   sinceDate.setDate(sinceDate.getDate() - 62);
   const since = sinceDate.toISOString().slice(0, 10);
 
-  const [{ data: payouts }, { data: expenses }, { data: deductibleSavings }, { data: settings }, { data: goals }, { data: debts }, { data: debtPayments }, { data: daily }, { data: dailySettings }, { data: frais }, { data: fraisPct }, { data: revenus }, { data: recus }, { data: sourcesRows }] =
+  const [{ data: payouts }, { data: expenses }, { data: deductibleSavings }, { data: settings }, { data: goals }, { data: debts }, { data: debtPayments }, { data: daily }, { data: dailySettings }, { data: frais }, { data: fraisPct }, { data: revenus }, { data: recus }, { data: sourcesRows }, { data: impots }] =
     await Promise.all([
       supabase.from("payout_history").select("month, payout").eq("person_id", person.id),
       supabase.from("expenses").select("*").eq("person_id", person.id).order("date", { ascending: false }),
@@ -36,6 +37,7 @@ export default async function FinancesPage() {
       supabase.from("finance_revenus").select("*").eq("person_id", person.id).order("ordre"),
       supabase.from("finance_revenus_recus").select("mois, source, montant, note, fiche").eq("person_id", person.id).order("mois"),
       supabase.from("finance_revenus_sources").select("nom, ordre, independant").eq("person_id", person.id).order("ordre"),
+      supabase.from("finance_impots").select("annee, donnees").eq("person_id", person.id),
     ]);
 
   const revenusAnnee = ((payouts as PayoutHistoryRow[] | null) ?? [])
@@ -75,6 +77,7 @@ export default async function FinancesPage() {
       fraisDeductiblesAnnee={Math.round(fraisDeductiblesAnnee * 100) / 100}
       initialFrais={fraisList}
       initialFraisPct={pctList}
+      initialImpots={(impots as ImpotLigne[] | null) ?? []}
       initialRevenus={revenusList}
       initialRecus={recusList}
       // Colonnes choisies, plus toute colonne qui a déjà des montants : une donnée saisie ne reste jamais cachée

@@ -42,7 +42,10 @@ export function RecusSection({
   setSources,
   estim,
   setEstim,
+  anneePrecedente = false,
 }: {
+  /** Propose aussi l'année précédente, même vide (préparation des impôts). */
+  anneePrecedente?: boolean;
   personId: string;
   recus: Recu[];
   setRecus: Dispatch<SetStateAction<Recu[]>>;
@@ -55,7 +58,10 @@ export function RecusSection({
   const supabase = useMemo(() => createClient(), []);
   const [open, setOpen] = useState(true);
   const currentYear = new Date().getFullYear();
-  const years = useMemo(() => [...new Set([currentYear, ...recus.map((r) => Number(r.mois.slice(0, 4)))])].sort((a, b) => b - a), [recus, currentYear]);
+  const years = useMemo(
+    () => [...new Set([currentYear, ...(anneePrecedente ? [currentYear - 1] : []), ...recus.map((r) => Number(r.mois.slice(0, 4)))])].sort((a, b) => b - a),
+    [recus, currentYear, anneePrecedente],
+  );
   const [year, setYear] = useState(currentYear);
   const [msg, setMsg] = useState<string | null>(null);
   const [newSource, setNewSource] = useState("");

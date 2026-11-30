@@ -18,12 +18,14 @@ export const STATUTS: { id: StatutPro; label: string; hint: string; sources: str
 export function StatutSection({
   personId,
   initialStatut,
+  activitePrincipale,
   sources,
   setSources,
   setEstim,
 }: {
   personId: string;
   initialStatut: StatutPro | null;
+  activitePrincipale?: string | null;
   sources: string[];
   setSources: Dispatch<SetStateAction<string[]>>;
   setEstim: Dispatch<SetStateAction<string[]>>;
@@ -60,6 +62,11 @@ export function StatutSection({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span className="text-muted">
             Ton statut : <strong className="text-ink">{current.label}</strong>
+            {activitePrincipale && (
+              <span className="mt-0.5 block">
+                Activité principale : <strong className="text-ink">{activitePrincipale}</strong>
+              </span>
+            )}
           </span>
           <button onClick={() => setEditing(true)} className="font-bold text-gold-light">
             Modifier

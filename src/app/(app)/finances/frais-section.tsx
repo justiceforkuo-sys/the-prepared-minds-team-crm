@@ -53,16 +53,16 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 const todayBrussels = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" });
 const dateFr = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("fr-BE", { day: "numeric", month: "short", year: "numeric" });
 
-export function FraisSection({ personId, initialFrais, initialPct }: { personId: string; initialFrais: Frais[]; initialPct: FraisPct[] }) {
+export function FraisSection({ personId, initialFrais, initialPct, anneePrecedente = false }: { personId: string; initialFrais: Frais[]; initialPct: FraisPct[]; anneePrecedente?: boolean }) {
   const supabase = useMemo(() => createClient(), []);
   const [today] = useState(todayBrussels);
   const [frais, setFrais] = useState(initialFrais);
   const [pcts, setPcts] = useState(initialPct);
   const currentYear = Number(today.slice(0, 4));
   const years = useMemo(() => {
-    const ys = new Set<number>([currentYear, ...frais.map((f) => Number(f.spent_on.slice(0, 4)))]);
+    const ys = new Set<number>([currentYear, ...(anneePrecedente ? [currentYear - 1] : []), ...frais.map((f) => Number(f.spent_on.slice(0, 4)))]);
     return [...ys].sort((a, b) => b - a);
-  }, [frais, currentYear]);
+  }, [frais, currentYear, anneePrecedente]);
   const [year, setYear] = useState(currentYear);
   const [open, setOpen] = useState(true);
   const [expanded, setExpanded] = useState<string | null>(null);

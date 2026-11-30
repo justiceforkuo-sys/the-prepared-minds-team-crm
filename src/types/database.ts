@@ -414,6 +414,10 @@ export interface FinancialSettings {
   annees_avant_pension: number;
   /** Statut professionnel choisi par la personne (null tant qu'elle ne l'a pas indiqué). */
   statut_pro?: "principal" | "complementaire" | "etudiant" | null;
+  /** Emploi salarié exercé à côté (indépendant complémentaire). */
+  activite_principale?: string | null;
+  /** Affiche le volet « Impôts » (activé personne par personne). */
+  impots_actif?: boolean;
   updated_at: string;
 }
 

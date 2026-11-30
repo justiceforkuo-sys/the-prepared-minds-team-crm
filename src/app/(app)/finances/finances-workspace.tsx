@@ -9,6 +9,7 @@ import { FraisSection, type Frais, type FraisPct } from "./frais-section";
 import { RevenusSection, type Revenu } from "./revenus-section";
 import { RecusSection, type Recu } from "./recus-section";
 import { StatutSection } from "./statut-section";
+import { ImpotsSection, type ImpotLigne } from "./impots-section";
 import { fmtEUR, fmtDate } from "@/lib/format";
 import {
   computeFinances,
@@ -58,6 +59,7 @@ export function FinancesWorkspace({
   fraisDeductiblesAnnee,
   initialFrais,
   initialFraisPct,
+  initialImpots,
   initialRevenus,
   initialRecus,
   initialSources,
@@ -76,6 +78,7 @@ export function FinancesWorkspace({
   fraisDeductiblesAnnee: number;
   initialFrais: Frais[];
   initialFraisPct: FraisPct[];
+  initialImpots: ImpotLigne[];
   initialRevenus: Revenu[];
   initialRecus: Recu[];
   initialSources: string[];
@@ -117,7 +120,11 @@ export function FinancesWorkspace({
       <h2 className="font-serif text-xl font-semibold text-ink">Finances</h2>
       <div className="mt-1 mb-4 text-xs text-muted">Vue d&apos;ensemble {new Date().getFullYear()}.</div>
 
-      <StatutSection personId={personId} initialStatut={initialSettings.statut_pro ?? null} sources={sources} setSources={setSources} setEstim={setEstim} />
+      <StatutSection personId={personId} initialStatut={initialSettings.statut_pro ?? null} activitePrincipale={initialSettings.activite_principale ?? null} sources={sources} setSources={setSources} setEstim={setEstim} />
+
+      {initialSettings.impots_actif && (
+        <ImpotsSection personId={personId} activitePrincipale={initialSettings.activite_principale ?? null} initial={initialImpots} recus={recus} estim={estim} frais={initialFrais} pcts={initialFraisPct} />
+      )}
 
       <div className="mb-4 flex gap-2 rounded-2xl border border-line bg-card p-3.5 text-xs text-muted">
         <AlertTriangle size={16} className="flex-shrink-0 text-gold-light" />
@@ -148,7 +155,7 @@ export function FinancesWorkspace({
 
       <ExpensesSection personId={personId} expenses={expenses} setExpenses={setExpenses} supabase={supabase} />
 
-      <FraisSection personId={personId} initialFrais={initialFrais} initialPct={initialFraisPct} />
+      <FraisSection personId={personId} initialFrais={initialFrais} initialPct={initialFraisPct} anneePrecedente={initialSettings.impots_actif} />
 
       <SavingsSection
         personId={personId}
@@ -175,7 +182,7 @@ export function FinancesWorkspace({
 
       <RevenusSection personId={personId} initialRevenus={initialRevenus} depensesMensuelles={result.chargesPersoMensuelles + result.epargneMensuelleTotale} />
 
-      <RecusSection personId={personId} recus={recus} setRecus={setRecus} sources={sources} setSources={setSources} estim={estim} setEstim={setEstim} />
+      <RecusSection anneePrecedente={initialSettings.impots_actif} personId={personId} recus={recus} setRecus={setRecus} sources={sources} setSources={setSources} estim={estim} setEstim={setEstim} />
 
       <div className="mt-4 rounded-2xl border border-line bg-card p-3.5">
         <div className="mb-2.5 text-[11px] font-bold uppercase tracking-wide text-muted">Fonds d&apos;urgence</div>
