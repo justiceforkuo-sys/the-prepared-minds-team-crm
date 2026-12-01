@@ -6,6 +6,7 @@ import { createClient } from "@/utils/supabase/client";
 import { RANKS_INFO } from "@/lib/ranks";
 import type { Person, Rank, ContractType, PersonStatus } from "@/types/database";
 import { startImpersonation } from "./impersonation-actions";
+import { PasswordButton } from "./password-button";
 
 function isDescendantOf(all: Person[], candidateId: string, ofId: string): boolean {
   const visited = new Set<string>();
@@ -304,6 +305,7 @@ export function PeoplePanel({ people: initialPeople, meId }: { people: Person[];
                         onChange={(e) => setForm((f) => f && { ...f, email: e.target.value })}
                         className="w-full rounded-md border border-line bg-card-alt px-2 py-1.5 text-xs text-ink outline-none focus:border-gold"
                       />
+                      <p className="mt-1 text-[10px] text-muted">Change la fiche, pas l&apos;adresse de connexion.</p>
                     </div>
                   </div>
 
@@ -334,6 +336,8 @@ export function PeoplePanel({ people: initialPeople, meId }: { people: Person[];
                       className="h-14 w-full rounded-md border border-line bg-card-alt px-2 py-1.5 text-xs text-ink outline-none focus:border-gold"
                     />
                   </div>
+
+                  <PasswordButton key={p.id} personId={p.id} nom={p.name} />
 
                   <button
                     onClick={() => save(p.id)}
