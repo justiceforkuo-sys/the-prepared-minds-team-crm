@@ -25,6 +25,7 @@ import {
   Clock,
   ClipboardCheck,
   Flame,
+  CalendarCheck,
 } from "lucide-react";
 
 export interface NavItem {
@@ -37,11 +38,14 @@ export interface NavItem {
   newcomerHidden?: boolean;
   /** réservé à la personne qui a son plan personnel */
   planPersoOnly?: boolean;
+  /** réservé aux personnes qui ont « Mon système » */
+  systemeOnly?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Aujourd'hui", icon: Sunrise },
   { href: "/plan", label: "Mon plan", icon: Flame, planPersoOnly: true },
+  { href: "/systeme", label: "Mon système", icon: CalendarCheck, systemeOnly: true },
   { href: "/dashboard", label: "Tableau", icon: LayoutDashboard },
   { href: "/prospects", label: "Prospects", icon: Users },
   { href: "/appels", label: "Appels", icon: PhoneCall },
