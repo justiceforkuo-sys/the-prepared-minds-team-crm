@@ -123,6 +123,18 @@ export function RecommandationsTable({ ownerId, canEdit }: { ownerId: string; ca
     />
   );
 
+  const area = (r: Reco, field: Field, placeholder = "") => (
+    <textarea
+      key={`${r.id}-${field}-${r[field] ?? ""}`}
+      defaultValue={(r[field] as string | null) ?? ""}
+      readOnly={!canEdit}
+      rows={2}
+      placeholder={canEdit ? placeholder : ""}
+      onBlur={(e) => save(r.id, field, e.target.value)}
+      className={`${input} resize-y`}
+    />
+  );
+
   const select = (r: Reco, field: Field, options: string[], empty = "—") => (
     <select
       value={(r[field] as string | null) ?? ""}
@@ -192,7 +204,7 @@ export function RecommandationsTable({ ownerId, canEdit }: { ownerId: string; ca
           <table className="w-full min-w-[1180px] border-collapse text-left text-xs">
             <thead>
               <tr className="bg-card-alt text-[10px] uppercase tracking-wide text-muted">
-                {["Nom", "Numéro de téléphone", "Recommandé par", "Relation avec reco", "État civil", "Travail", "Région", "Remarque", "DV / DR / AR", "Commentaires après contact", "Date", ""].map(
+                {["Nom", "Numéro de téléphone", "Recommandé par", "Commentaires", "Relation avec reco", "État civil", "Travail", "Région", "Remarque", "DV / DR / AR", "Date", ""].map(
                   (h, i) => (
                     <th key={i} className="border-b border-line px-2 py-2 font-bold">
                       {h}
@@ -218,6 +230,7 @@ export function RecommandationsTable({ ownerId, canEdit }: { ownerId: string; ca
                       </div>
                     </td>
                     <td className={`${cell} min-w-[120px]`}>{text(r, "recommended_by", "Recommandé par")}</td>
+                    <td className={`${cell} min-w-[240px]`}>{area(r, "commentaire", "Ce que vous vous êtes dit au téléphone…")}</td>
                     <td className={`${cell} min-w-[110px]`}>{select(r, "relation", RELATIONS)}</td>
                     <td className={`${cell} min-w-[110px]`}>{select(r, "etat_civil", ETATS_CIVILS)}</td>
                     <td className={`${cell} min-w-[80px]`}>
@@ -250,7 +263,6 @@ export function RecommandationsTable({ ownerId, canEdit }: { ownerId: string; ca
                         ))}
                       </select>
                     </td>
-                    <td className={`${cell} min-w-[200px]`}>{text(r, "commentaire", "Commentaire")}</td>
                     <td className={`${cell} min-w-[120px]`}>
                       <input
                         type="date"
