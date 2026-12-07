@@ -81,6 +81,13 @@ export const NIVEAU_LABEL: Record<Niveau, string> = {
   3: "Niveau 3 : tâches non faites",
   4: "Niveau 4 : dernier rappel",
 };
+/** Tons au choix du responsable quand il relit un rapport « à valider » (un ton = un niveau). */
+export const TONS: { niveau: Niveau; label: string; detail: string }[] = [
+  { niveau: 1, label: "Encourageant", detail: "Félicite ce qui a été tenu, puis relève l'exigence." },
+  { niveau: 2, label: "Ferme", detail: "Corrige précisément ce qui manque, reste encourageant." },
+  { niveau: 3, label: "Très ferme", detail: "Direct, exige un changement et une réponse aujourd'hui." },
+  { niveau: 4, label: "Dernier rappel", detail: "Constate la répétition, demande un rendez-vous avec le coach." },
+];
 export const NIVEAU_COLOR: Record<Niveau, string> = { 1: "#1f8158", 2: "#c99a3f", 3: "#b3543a", 4: "#8b1a1a" };
 
 export function fmtJourLong(iso: string): string {

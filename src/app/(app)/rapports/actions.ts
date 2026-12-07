@@ -6,6 +6,8 @@ import { getCurrentPerson } from "@/lib/current-person";
 import { createServiceClient } from "@/utils/supabase/service";
 import { aujourdhuiBxl, genererTous, type RapportRow } from "@/lib/rapport-hebdo-gen";
 import { envoyerRapportEmail } from "@/lib/email/send-rapport-hebdo";
+import { rediger } from "@/lib/rapport-hebdo-ai";
+import { prenomDe, sujetDe, type Niveau } from "@/lib/rapport-hebdo-format";
 import { equipeDe } from "@/lib/equipe";
 
 export type RapportResult = { ok: true; message: string } | { ok: false; error: string };
@@ -89,4 +91,27 @@ export async function basculerSuivi(personId: string, actif: boolean): Promise<R
   if (error) return { ok: false, error: error.message };
   revalidatePath("/rapports");
   return { ok: true, message: actif ? "Rapport du vendredi rétabli." : "Rapport du vendredi suspendu." };
+}
+
+/**
+ * Réécrit l'ouverture et la clôture d'un rapport « à valider » avec le ton choisi par le responsable.
+ * Le ton devient le niveau du rapport : objet, bandeau et copies au coach le suivent. Le bilan et les chiffres ne changent pas.
+ */
+export async function changerTon(id: string, niveau: number): Promise<{ ok: true; message: string; rapport: RapportRow } | { ok: false; error: string }> {
+  const c = await contexte();
+  if (!c) return { ok: false, error: "Non connecté." };
+  const g = await rapportGerable(c, id);
+  if ("error" in g) return { ok: false, error: g.error };
+  const r = g.r;
+  if (r.statut !== "a_valider") return { ok: false, error: "Ce rapport n'est plus à valider." };
+  if (r.faits.baseline) return { ok: false, error: "Un premier rapport garde son ton de départ." };
+  if (![1, 2, 3, 4].includes(niveau)) return { ok: false, error: "Ton inconnu." };
+  const n = niveau as Niveau;
+  const { data: p } = await c.svc.from("people").select("name").eq("id", r.person_id).maybeSingle();
+  const redaction = await rediger({ prenom: prenomDe((p as { name: string } | null)?.name ?? ""), niveau: n, baseline: false, serie: r.serie, taux: r.taux, bilan: r.bilan, faits: r.faits, nbTaches: r.taches.length });
+  const patch = { niveau: n, redaction, sujet: sujetDe(n, r.semaine, false) };
+  const { error } = await c.svc.from("rapports_hebdo").update(patch).eq("id", id).eq("statut", "a_valider");
+  if (error) return { ok: false, error: error.message };
+  revalidatePath("/rapports");
+  return { ok: true, message: "Rapport réécrit avec ce ton. Relis-le avant de publier.", rapport: { ...r, ...patch } };
 }

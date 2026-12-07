@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { Check, ClipboardCopy, X } from "lucide-react";
-import { ETAT_ETAPE_LABEL, NIVEAU_COLOR, NIVEAU_LABEL, construireMessage, fmtJourLong, prenomDe, type Ligne, type Niveau } from "@/lib/rapport-hebdo-format";
+import { ETAT_ETAPE_LABEL, NIVEAU_COLOR, NIVEAU_LABEL, TONS, construireMessage, fmtJourLong, prenomDe, type Ligne, type Niveau } from "@/lib/rapport-hebdo-format";
 import type { RapportRow } from "@/lib/rapport-hebdo-gen";
-import { basculerSuivi, envoyerTestRapport, genererSemaine, ignorerRapport, publierRapport } from "./actions";
+import { basculerSuivi, changerTon, envoyerTestRapport, genererSemaine, ignorerRapport, publierRapport } from "./actions";
 
 export interface EquipeLigne {
   personId: string;
@@ -161,7 +161,9 @@ function Progres({ lignes, depuis }: { lignes: Ligne[]; depuis: string }) {
   );
 }
 
-function AValider({ ligne, r }: { ligne: EquipeLigne; r: RapportRow }) {
+function AValider({ ligne, r: initial }: { ligne: EquipeLigne; r: RapportRow }) {
+  const [r, setR] = useState(initial);
+  const [ton, setTon] = useState<Niveau>(initial.niveau);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
   const [fait, setFait] = useState(false);
@@ -205,6 +207,46 @@ function AValider({ ligne, r }: { ligne: EquipeLigne; r: RapportRow }) {
           Ignorer
         </button>
       </div>
+      {open && !r.faits.baseline && (
+        <div className="mt-3 rounded-xl border border-line bg-card-alt p-3">
+          <div className="text-xs font-bold text-ink">Ton du rapport</div>
+          <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            {TONS.map((t) => (
+              <button
+                key={t.niveau}
+                type="button"
+                onClick={() => setTon(t.niveau)}
+                className={`rounded-lg border px-2.5 py-2 text-left text-xs ${ton === t.niveau ? "bg-card" : "border-line"}`}
+                style={ton === t.niveau ? { borderColor: NIVEAU_COLOR[t.niveau] } : undefined}
+              >
+                <span className="font-bold" style={{ color: NIVEAU_COLOR[t.niveau] }}>
+                  {t.label}
+                  {t.niveau === r.niveau ? " · actuel" : ""}
+                </span>
+                <span className="block text-muted">{t.detail}</span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={pending || ton === r.niveau}
+              onClick={() =>
+                start(async () => {
+                  setMsg("Réécriture en cours…");
+                  const res = await changerTon(r.id, ton);
+                  if (res.ok) setR(res.rapport);
+                  setMsg(res.ok ? res.message : res.error);
+                })
+              }
+              className={goldBtn}
+            >
+              Réécrire avec ce ton
+            </button>
+            <span className="text-[11px] text-muted">L&apos;objet, le bandeau et les copies au coach suivent le ton. Le bilan et les chiffres ne changent pas.</span>
+          </div>
+        </div>
+      )}
       {open && <Corps r={r} prenom={ligne.name} />}
       {msg && <div className="mt-1 text-[11px] text-ink">{msg}</div>}
     </div>
