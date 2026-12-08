@@ -5,6 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { MessageCircle, Phone, Share2, Users } from "lucide-react";
 import { fmtDate } from "@/lib/format";
 import { CallButton } from "@/components/call-button";
+import { liensReseau } from "@/lib/reseaux";
 import { RdvReportButton } from "@/components/rdv-report";
 import { modifierProspectListe, partagerListe, retirerPartage } from "./actions";
 import { ACTIVITES, ListeTableau, TYPES_ACTION } from "./liste-tableau";
@@ -23,6 +24,8 @@ export interface ListeProspect {
   id: string;
   name: string;
   phone: string | null;
+  instagram?: string | null;
+  facebook?: string | null;
   stage: string;
   notes: string | null;
   next_follow_up: string | null;
@@ -104,6 +107,12 @@ function Row({ p, canEdit, onChange }: { p: ListeProspect; canEdit: boolean; onC
                   <MessageCircle size={11} /> WhatsApp
                 </a>
               </>
+            )}
+            {liensReseau("instagram", p.instagram) && (
+              <a href={liensReseau("instagram", p.instagram)!.message} target="_blank" rel="noopener noreferrer" className="text-gold-light underline">Instagram</a>
+            )}
+            {liensReseau("facebook", p.facebook) && (
+              <a href={liensReseau("facebook", p.facebook)!.message} target="_blank" rel="noopener noreferrer" className="text-gold-light underline">Messenger</a>
             )}
             {p.next_follow_up && <span>· relance le {fmtDate(p.next_follow_up)}</span>}
             {p.calls > 0 && <span>· {p.calls} appel{p.calls > 1 ? "s" : ""}</span>}

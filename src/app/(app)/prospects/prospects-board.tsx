@@ -9,6 +9,7 @@ import { fmtDate } from "@/lib/format";
 import { brusselsDate } from "@/lib/linkedin/fetch";
 import { FollowUpBanner } from "./follow-up-banner";
 import { CallButton } from "@/components/call-button";
+import { liensReseau, pseudoDe } from "@/lib/reseaux";
 import { RdvReportButton } from "@/components/rdv-report";
 import type {
   ConnectionStatus,
@@ -81,6 +82,8 @@ type ProspectRow = Prospect & { classement_liste?: Classement | null };
 type FormValues = {
   name: string;
   phone: string;
+  instagram: string;
+  facebook: string;
   source: string;
   notes: string;
   next_follow_up: string;
@@ -94,6 +97,8 @@ type FormValues = {
 const emptyForm: FormValues = {
   name: "",
   phone: "",
+  instagram: "",
+  facebook: "",
   source: "",
   notes: "",
   next_follow_up: "",
@@ -191,6 +196,8 @@ export function ProspectsBoard({ ownerId, vue }: { ownerId: string; vue?: string
     setForm({
       name: p.name,
       phone: p.phone ?? "",
+      instagram: p.instagram ?? "",
+      facebook: p.facebook ?? "",
       source: p.source ?? "",
       notes: p.notes ?? "",
       next_follow_up: p.next_follow_up ?? "",
@@ -213,7 +220,9 @@ export function ProspectsBoard({ ownerId, vue }: { ownerId: string; vue?: string
     const payload = {
       name: form.name.trim(),
       phone: form.phone || null,
-      source: form.source || null,
+      instagram: form.instagram.trim().slice(0, 200) || null,
+      facebook: form.facebook.trim().slice(0, 200) || null,
+      source: form.source || (form.instagram.trim() && !form.phone ? "Instagram" : form.facebook.trim() && !form.phone ? "Facebook" : null),
       notes: form.notes || null,
       next_follow_up: form.next_follow_up || null,
       priority: form.priority,
@@ -497,6 +506,22 @@ export function ProspectsBoard({ ownerId, vue }: { ownerId: string; vue?: string
                     </span>
                   </div>
                   {p.phone && <div className="text-xs text-muted">{p.phone}</div>}
+                  {(liensReseau("instagram", p.instagram) || liensReseau("facebook", p.facebook)) && (
+                    <div className="mt-0.5 flex flex-wrap gap-2 text-[11px]">
+                      {liensReseau("instagram", p.instagram) && (
+                        <>
+                          <a href={liensReseau("instagram", p.instagram)!.profil} target="_blank" rel="noopener noreferrer" className="text-gold-light underline">Instagram @{pseudoDe("instagram", p.instagram)}</a>
+                          <a href={liensReseau("instagram", p.instagram)!.message} target="_blank" rel="noopener noreferrer" className="text-gold-light underline">Écrire</a>
+                        </>
+                      )}
+                      {liensReseau("facebook", p.facebook) && (
+                        <>
+                          <a href={liensReseau("facebook", p.facebook)!.profil} target="_blank" rel="noopener noreferrer" className="text-gold-light underline">Facebook</a>
+                          <a href={liensReseau("facebook", p.facebook)!.message} target="_blank" rel="noopener noreferrer" className="text-gold-light underline">Messenger</a>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="flex gap-2">
@@ -688,13 +713,49 @@ export function ProspectsBoard({ ownerId, vue }: { ownerId: string; vue?: string
               className="mb-2.5 w-full rounded-lg border border-line bg-card-alt px-3 py-2 text-sm text-ink outline-none focus:border-gold"
             />
 
+            <div className="mb-2.5 grid grid-cols-2 gap-2">
+              <div>
+                <label className="mb-1 block text-xs text-muted">Instagram</label>
+                <input
+                  value={form.instagram}
+                  onChange={(e) => setForm((f) => ({ ...f, instagram: e.target.value }))}
+                  placeholder="@pseudo ou lien du profil"
+                  className="w-full rounded-lg border border-line bg-card-alt px-3 py-2 text-sm text-ink outline-none focus:border-gold"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs text-muted">Facebook</label>
+                <input
+                  value={form.facebook}
+                  onChange={(e) => setForm((f) => ({ ...f, facebook: e.target.value }))}
+                  placeholder="Nom d'utilisateur ou lien du profil"
+                  className="w-full rounded-lg border border-line bg-card-alt px-3 py-2 text-sm text-ink outline-none focus:border-gold"
+                />
+              </div>
+            </div>
+            {(form.instagram.trim() && !pseudoDe("instagram", form.instagram)) || (form.facebook.trim() && !pseudoDe("facebook", form.facebook)) ? (
+              <div className="-mt-1.5 mb-2.5 text-[11px] text-gold">Pseudo ou lien non reconnu : colle le lien du profil (instagram.com/… ou facebook.com/…).</div>
+            ) : null}
+
             <label className="mb-1 block text-xs text-muted">Source</label>
             <input
               value={form.source}
               onChange={(e) => setForm((f) => ({ ...f, source: e.target.value }))}
               placeholder="Recommandation, réseau, événement..."
-              className="mb-2.5 w-full rounded-lg border border-line bg-card-alt px-3 py-2 text-sm text-ink outline-none focus:border-gold"
+              className="mb-1.5 w-full rounded-lg border border-line bg-card-alt px-3 py-2 text-sm text-ink outline-none focus:border-gold"
             />
+            <div className="mb-2.5 flex flex-wrap gap-1.5">
+              {["Instagram", "Facebook", "Recommandation", "Réseau", "Événement"].map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setForm((f) => ({ ...f, source: s }))}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] ${form.source === s ? "border-gold text-gold-light" : "border-line text-muted"}`}
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
 
             <label className="mb-1 block text-xs text-muted">Prochain suivi</label>
             <input

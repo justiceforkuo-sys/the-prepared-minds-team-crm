@@ -150,6 +150,10 @@ export interface Prospect {
   owner_id: string;
   name: string;
   phone: string | null;
+  /** Pseudo ou lien du profil Instagram. */
+  instagram?: string | null;
+  /** Pseudo ou lien du profil Facebook. */
+  facebook?: string | null;
   source: string | null;
   notes: string | null;
   stage: ProspectStage;
