@@ -53,7 +53,8 @@ export async function repondreProspect(scenarioId: string, profilId: string, pre
   try {
     const r = await repliqueProspect(sc, pr, prenom, echanges);
     return { ok: true, texte: r.texte, fin: r.fin };
-  } catch {
+  } catch (e) {
+    console.error("[entrainement]", e instanceof Error ? e.message : e);
     return { ok: false, error: "Le prospect ne répond pas : réessaie dans un instant." };
   }
 }
@@ -79,7 +80,8 @@ export async function evaluerSeance(scenarioId: string, profilId: string, prenom
   let retour: Retour;
   try {
     retour = await evaluerAppel(sc, echanges, reponses, motsARisque);
-  } catch {
+  } catch (e) {
+    console.error("[entrainement]", e instanceof Error ? e.message : e);
     return { ok: false, error: "Le retour n'a pas pu être préparé : réessaie." };
   }
 
@@ -113,7 +115,8 @@ export async function repondreClientReco(scenarioId: string, prenom: string, for
   try {
     const r = await repliqueClientReco(sc, prenom, fmt.id, echanges);
     return { ok: true, texte: r.texte, fin: r.fin };
-  } catch {
+  } catch (e) {
+    console.error("[entrainement]", e instanceof Error ? e.message : e);
     return { ok: false, error: "Le client ne répond pas : réessaie dans un instant." };
   }
 }
@@ -133,7 +136,8 @@ export async function evaluerSeanceReco(scenarioId: string, prenom: string, form
   let retour: Retour;
   try {
     retour = await evaluerReco(sc, fmt.id, echanges, motsARisque);
-  } catch {
+  } catch (e) {
+    console.error("[entrainement]", e instanceof Error ? e.message : e);
     return { ok: false, error: "Le retour n'a pas pu être préparé : réessaie." };
   }
 
@@ -167,7 +171,8 @@ export async function repondrePartenaire(scenarioId: string, prenom: string, ech
   try {
     const r = await repliquePartenaire(sc, prenom, echanges);
     return { ok: true, texte: r.texte, fin: r.fin };
-  } catch {
+  } catch (e) {
+    console.error("[entrainement]", e instanceof Error ? e.message : e);
     return { ok: false, error: "L'interlocuteur ne répond pas : réessaie dans un instant." };
   }
 }
@@ -187,7 +192,8 @@ export async function evaluerSeancePartenaire(scenarioId: string, prenom: string
   let retour: Retour;
   try {
     retour = await evaluerPartenaire(sc, echanges, motsARisque);
-  } catch {
+  } catch (e) {
+    console.error("[entrainement]", e instanceof Error ? e.message : e);
     return { ok: false, error: "Le retour n'a pas pu être préparé : réessaie." };
   }
 
