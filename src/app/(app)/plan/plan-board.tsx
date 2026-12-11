@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Building2, PhoneCall, ScrollText } from "lucide-react";
 import { VoiceTextarea } from "@/components/voice-textarea";
 import {
   DEBUT_PLAN,
@@ -24,7 +26,13 @@ import {
 import { enregistrerPlan } from "./actions";
 import { Livres } from "./livres";
 
-type Onglet = "jour" | "semaine" | "livres" | "fondations" | "plan90";
+type Onglet = "jour" | "semaine" | "livres" | "fondations" | "plan90" | "partenaires";
+export interface ResumePartenaires {
+  total: number;
+  aAppeler: number;
+  relances: number;
+  rdv: number;
+}
 const ONGLETS: { id: Onglet; label: string }[] = [
   { id: "jour", label: "Mes rituels" },
   { id: "semaine", label: "Semaine et mois" },
@@ -40,7 +48,7 @@ const JOURS = ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"];
 const dateLongue = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("fr-BE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
-export function PlanBoard({ initial, aujourdhui }: { initial: Donnees; aujourdhui: string }) {
+export function PlanBoard({ initial, aujourdhui, partenaires }: { initial: Donnees; aujourdhui: string; partenaires: ResumePartenaires | null }) {
   const [donnees, setDonnees] = useState(initial);
   const [onglet, setOnglet] = useState<Onglet>("jour");
   const [jour, setJour] = useState(aujourdhui);
@@ -156,7 +164,7 @@ export function PlanBoard({ initial, aujourdhui }: { initial: Donnees; aujourdhu
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5 text-xs font-bold">
-        {ONGLETS.map((o) => (
+        {[...ONGLETS, ...(partenaires ? [{ id: "partenaires" as Onglet, label: "Appels partenaires" }] : [])].map((o) => (
           <button key={o.id} onClick={() => setOnglet(o.id)} className={`rounded-full border px-3 py-1.5 ${onglet === o.id ? "border-gold bg-gold text-night" : "border-line text-muted"}`}>
             {o.label}
           </button>
@@ -350,6 +358,48 @@ export function PlanBoard({ initial, aujourdhui }: { initial: Donnees; aujourdhu
       )}
 
       {onglet === "livres" && <Livres donnees={donnees} aujourdhui={aujourdhui} basculer={basculer} />}
+
+      {onglet === "partenaires" && partenaires && (
+        <div className="flex flex-col gap-3">
+          <p className="text-xs text-muted">
+            Un appel partenaire a un seul but : décrocher un rendez-vous de 20 minutes. On ne vend rien au téléphone, on vient protéger les gens qu&apos;ils accompagnent.
+          </p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              { label: "Structures suivies", valeur: partenaires.total },
+              { label: "À appeler", valeur: partenaires.aAppeler },
+              { label: "Relances à faire", valeur: partenaires.relances },
+              { label: "RDV fixés", valeur: partenaires.rdv },
+            ].map((c) => (
+              <div key={c.label} className={`${carte} !p-2.5`}>
+                <div className="text-[10px] font-bold uppercase tracking-wide text-muted">{c.label}</div>
+                <div className={`mt-0.5 text-lg font-bold ${c.label === "Relances à faire" && c.valeur > 0 ? "text-gold-light" : "text-ink"}`}>{c.valeur}</div>
+              </div>
+            ))}
+          </div>
+          <Link href="/plan/partenaires/chasse" className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3.5 hover:border-gold">
+            <Building2 size={20} className="flex-shrink-0 text-gold-light" />
+            <span className="text-xs text-muted">
+              <span className="block text-sm font-bold text-ink">Ma chasse aux partenaires</span>
+              Les contacts à appeler, les rendez-vous, les relances et le mail de confirmation.
+            </span>
+          </Link>
+          <Link href="/plan/partenaires" className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3.5 hover:border-gold">
+            <ScrollText size={20} className="flex-shrink-0 text-gold-light" />
+            <span className="text-xs text-muted">
+              <span className="block text-sm font-bold text-ink">Les scripts par type de partenaire</span>
+              Comptables, maisons de repos, tarification, notaires, kinés… : un script par type, les 5 mots-clés et les objections.
+            </span>
+          </Link>
+          <Link href="/scripts/entrainement?mode=partenaire" className="flex items-center gap-3 rounded-2xl border border-line bg-card p-3.5 hover:border-gold">
+            <PhoneCall size={20} className="flex-shrink-0 text-gold-light" />
+            <span className="text-xs text-muted">
+              <span className="block text-sm font-bold text-ink">S&apos;entraîner aux appels partenaires</span>
+              Claude joue le décideur : tu décroches un rendez-vous, puis tu reçois ton retour et une note sur 10.
+            </span>
+          </Link>
+        </div>
+      )}
 
       {onglet === "fondations" && (
         <div className="flex flex-col gap-3">

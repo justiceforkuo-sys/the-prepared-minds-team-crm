@@ -105,7 +105,7 @@ export async function ajouterStructure(nom: string, type: string, zone: string):
   const svc = createServiceClient() as unknown as SupabaseClient;
   const { error } = await svc.from("partenaires_chasse").insert({ owner_id: me.id, nom: nom.trim().slice(0, 120), type, zone: txt(zone, 120) });
   if (error) return { ok: false, error: error.code === "23505" ? "Cette structure est déjà dans ta liste." : error.message };
-  revalidatePath("/scripts/partenaires/chasse");
+  revalidatePath("/plan/partenaires/chasse");
   return { ok: true };
 }
 
@@ -127,7 +127,7 @@ export async function enregistrerStructure(id: string, c: ChasseChamps): Promise
   }
   const { error } = await svc.from("partenaires_chasse").update(patch).eq("id", id);
   if (error) return { ok: false, error: error.code === "23505" ? "Une autre structure porte déjà ce nom dans ce type." : error.message };
-  revalidatePath("/scripts/partenaires/chasse");
+  revalidatePath("/plan/partenaires/chasse");
   return { ok: true };
 }
 
@@ -139,6 +139,6 @@ export async function supprimerStructure(id: string): Promise<ChasseResult> {
   const svc = createServiceClient() as unknown as SupabaseClient;
   const { error } = await svc.from("partenaires_chasse").delete().eq("id", id).eq("owner_id", me.id);
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/scripts/partenaires/chasse");
+  revalidatePath("/plan/partenaires/chasse");
   return { ok: true };
 }
