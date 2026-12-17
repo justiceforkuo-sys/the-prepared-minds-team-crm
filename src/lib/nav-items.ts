@@ -26,6 +26,7 @@ import {
   ClipboardCheck,
   Flame,
   CalendarCheck,
+  Compass,
 } from "lucide-react";
 
 export interface NavItem {
@@ -67,6 +68,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/scripts", label: "Scripts", icon: BookOpen },
   { href: "/solutions", label: "Solutions", icon: Library },
   { href: "/objectifs", label: "Objectifs", icon: Target },
+  { href: "/objectifs/mes", label: "Mes objectifs", icon: Compass },
   { href: "/idees", label: "Mes idées", icon: Lightbulb },
   { href: "/admin", label: "Admin", icon: ShieldCheck, adminOnly: true },
 ];

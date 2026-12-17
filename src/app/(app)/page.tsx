@@ -7,6 +7,7 @@ import { PlanCard } from "./plan/plan-card";
 import { peutVoirPlanPerso } from "@/lib/plan-perso";
 import { CandidatesToCall, type CallbackCandidate } from "./candidates-to-call";
 import { ParcoursAlerts } from "./parcours-alerts";
+import { ObjectifsAlerts } from "./objectifs-alerts";
 import { RattrapageAlerts } from "./rattrapage-alerts";
 import { NewRelationsNotice } from "./new-relations-notice";
 import { IdeesReminder } from "./idees-reminder";
@@ -257,6 +258,7 @@ export default async function TodayPage() {
       <IdeesReminder count={ideesPending ?? 0} isFriday={now.getDay() === 5} />
       <SolutionsAlerts items={solutionsToReview} />
       <ParcoursAlerts alerts={parcoursAlerts} />
+      <ObjectifsAlerts moiId={person.id} aujourdhui={today} />
       <CandidatesToCall items={callbacks} />
       <TodayBoard
         personId={person.id}
