@@ -4,9 +4,13 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/server";
 import { createServiceClient } from "@/utils/supabase/service";
 import { echeanceSuivi, joursEntre, plusJours } from "@/lib/objectifs";
+import { calculRebours, debutFenetre, parametresPour, periodeDe, ratioRythme, trimestreDe, unitesMoisVisees, type ObjectifLite } from "@/lib/route12";
+import { chargerActivite, chargerPeriodes, chargerProduction, chargerReglages, sommeDepuis } from "@/lib/route12-data";
 
 type SuiviLigne = { id: string; etape: string; date_prevue: string; objectifs: { collaborateur_id: string; numero: number } };
-type ObjLigne = { id: string; collaborateur_id: string; numero: number; texte: string; date_limite: string | null; est_principal: boolean; statut: string };
+type ObjLigne = ObjectifLite;
+
+const TEMPS = ["rdv", "recos", "unites", "collabs", "fsma"];
 
 // Alertes du mentor sur les objectifs de ses filleuls : suivis J+1 / J+7 / J+30 dus, décrochage, échéances proches.
 // Tout passe par la session : la RLS exclut les objectifs privés et les personnes qu'on ne suit pas.
@@ -24,8 +28,10 @@ export async function ObjectifsAlerts({ moiId, aujourdhui }: { moiId: string; au
       .limit(100),
     supabase
       .from("objectifs")
-      .select("id, collaborateur_id, numero, texte, date_limite, est_principal, statut")
+      .select("id, collaborateur_id, numero, texte, date_limite, recurrence, categorie, est_principal, indicateur, cible, statut")
       .eq("statut", "en_cours")
+      // Seulement les objectifs pro : jamais de perso ni de privé dans les alertes du mentor.
+      .eq("categorie", "pro")
       .neq("collaborateur_id", moiId)
       .limit(500),
   ]);
@@ -47,10 +53,58 @@ export async function ObjectifsAlerts({ moiId, aujourdhui }: { moiId: string; au
     .filter((o) => o.date_limite && joursEntre(aujourdhui, o.date_limite) >= 0 && joursEntre(aujourdhui, o.date_limite) < 30)
     .sort((a, b) => (a.date_limite as string).localeCompare(b.date_limite as string));
 
-  const total = suivis.length + decroches.length + echeances.length;
+  // Alertes de rythme (Bloc 12) : écart, absence de production, conflit de temps.
+  type Alerte = { cle: string; collaborateurId: string; texte: string; niveau: "orange" | "rouge" };
+  const alertes: Alerte[] = [];
+  const parPersonne = new Map<string, ObjLigne[]>();
+  for (const o of objectifs) parPersonne.set(o.collaborateur_id, [...(parPersonne.get(o.collaborateur_id) ?? []), o]);
+  if (parPersonne.size > 0) {
+    const [reglages, periodes] = await Promise.all([chargerReglages(supabase), chargerPeriodes(supabase)]);
+    const idsPers = [...parPersonne.keys()];
+    const [production, { data: manuelsData }] = await Promise.all([
+      chargerProduction(idsPers, periodes, aujourdhui),
+      supabase.from("entonnoir_parametres").select("*").in("collaborateur_id", idsPers),
+    ]);
+    const manuels = new Map(((manuelsData as ({ collaborateur_id: string } & Record<string, unknown>)[] | null) ?? []).map((m) => [m.collaborateur_id, m]));
+    const al = reglages.alertes;
+    const motsTemps = al.mots_temps.map((m) => m.toLowerCase());
+    for (const [id, objs] of parPersonne) {
+      const prod = production.get(id);
+      const vise = unitesMoisVisees(objs, prod?.parPeriode[periodeDe(periodes, aujourdhui)] ?? 0, aujourdhui);
+      if (vise) {
+        // 1. Aucun contrat depuis trop longtemps alors qu'un objectif en unités est en cours.
+        const depuis = prod?.dernierContrat ? joursEntre(prod.dernierContrat, aujourdhui) : null;
+        if (depuis === null || depuis > al.jours_sans_production) {
+          alertes.push({ cle: `prod-${id}`, collaborateurId: id, niveau: "rouge", texte: depuis === null ? "aucun contrat enregistré alors qu'un objectif en unités est en cours" : `aucun contrat depuis ${depuis} jours alors qu'un objectif en unités est en cours` });
+        }
+        // 2. Écart entre l'objectif et le rythme réel de DV planifiés.
+        const { parametres } = parametresPour(reglages.entonnoir, (manuels.get(id) as never) ?? null, prod?.contrats90 ?? 0, prod?.unites90 ?? 0);
+        const requis = calculRebours(vise.unites, parametres).dv1PlanifiesSemaine;
+        if (requis > 0) {
+          const act = await chargerActivite(id, debutFenetre(aujourdhui, al.fenetre_ecart_semaines));
+          const r = ratioRythme(sommeDepuis(act.dvPlanifies, debutFenetre(aujourdhui, al.fenetre_ecart_semaines), aujourdhui), al.fenetre_ecart_semaines, requis);
+          if (r.ratio < 1 - al.ecart_alerte) {
+            alertes.push({ cle: `ecart-${id}`, collaborateurId: id, niveau: "orange", texte: `rythme réel à ${Math.round(r.ratio * 100)} % de ce que demande l'objectif sur ${al.fenetre_ecart_semaines} semaines : recaler la date ou le rythme ?` });
+          }
+        }
+      }
+      // 3. Conflit de temps : un objectif « qui prend du temps » (job, emploi…) et un autre objectif pro à temps, au même trimestre.
+      const prenant = objs.filter((o) => o.date_limite && motsTemps.some((m) => o.texte.toLowerCase().includes(m)));
+      for (const a of prenant) {
+        const tri = trimestreDe(a.date_limite as string);
+        const autre = objs.find((o) => o.id !== a.id && o.date_limite && TEMPS.includes(o.indicateur ?? "") && trimestreDe(o.date_limite) === tri && !prenant.includes(o));
+        if (autre) {
+          alertes.push({ cle: `conflit-${id}-${a.id}`, collaborateurId: id, niveau: "orange", texte: `conflit de temps : deux objectifs pro (n°${a.numero} et n°${autre.numero}) demandent du temps au même trimestre` });
+          break;
+        }
+      }
+    }
+  }
+
+  const total = suivis.length + decroches.length + echeances.length + alertes.length;
   if (total === 0) return null;
 
-  const ids = [...new Set([...suivis.map((s) => s.objectifs.collaborateur_id), ...decroches.map((o) => o.collaborateur_id), ...echeances.map((o) => o.collaborateur_id)])];
+  const ids = [...new Set([...suivis.map((s) => s.objectifs.collaborateur_id), ...decroches.map((o) => o.collaborateur_id), ...echeances.map((o) => o.collaborateur_id), ...alertes.map((a) => a.collaborateurId)])];
   const noms = new Map<string, string>();
   const { data: ps } = await (createServiceClient() as unknown as SupabaseClient).from("people").select("id, name").in("id", ids);
   for (const p of (ps as { id: string; name: string }[] | null) ?? []) noms.set(p.id, p.name);
@@ -76,6 +130,11 @@ export async function ObjectifsAlerts({ moiId, aujourdhui }: { moiId: string; au
             </Link>
           );
         })}
+        {alertes.map((a) => (
+          <Link key={a.cle} href={`/objectifs/route?de=${a.collaborateurId}`} className={a.niveau === "rouge" ? "font-bold text-red" : "text-[#e08a3a]"}>
+            {a.niveau === "rouge" ? "🔴" : "🟠"} {nom(a.collaborateurId)} : {a.texte}
+          </Link>
+        ))}
         {decroches.map((o) => (
           <Link key={o.id} href={`/objectifs/mes?de=${o.collaborateur_id}`} className="text-[#e08a3a]">
             🟠 {nom(o.collaborateur_id)} : pas de « Fait aujourd&apos;hui » depuis 3 jours sur son objectif principal
