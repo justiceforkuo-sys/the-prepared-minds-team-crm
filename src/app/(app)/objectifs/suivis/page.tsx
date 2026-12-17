@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getCurrentPerson } from "@/lib/current-person";
 import { brusselsNow, toISO } from "@/lib/pilotage";
@@ -6,6 +5,7 @@ import { createClient } from "@/utils/supabase/server";
 import { createServiceClient } from "@/utils/supabase/service";
 import { dateCourte, echeanceSuivi, QUESTIONS_SUIVI, type Objectif, type Suivi } from "@/lib/objectifs";
 import { SuiviForm } from "./suivi-form";
+import { OngletsObjectifs } from "../onglets";
 
 type Ligne = Suivi & { objectifs: Pick<Objectif, "id" | "collaborateur_id" | "numero" | "texte" | "premiere_action" | "action_du_jour" | "obstacles" | "date_limite"> };
 
@@ -35,9 +35,7 @@ export default async function SuivisObjectifsPage() {
 
   return (
     <div>
-      <Link href="/objectifs/mes" className="mb-3 flex items-center gap-1.5 text-sm text-muted">
-        ← Mes objectifs
-      </Link>
+      <OngletsObjectifs me={me} actif="suivis" />
       <h2 className="font-serif text-xl font-semibold text-ink">Suivis des objectifs</h2>
       <p className="mb-4 mt-1 text-xs text-muted">
         Trois temps après le devoir : J+1, J+7 et J+30. Pour chacun : les trois questions, une note, et « Que change-t-on au plan ? ». Seuls les objectifs pro et perso apparaissent ici.

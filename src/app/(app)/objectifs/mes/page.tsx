@@ -7,6 +7,7 @@ import { createClient } from "@/utils/supabase/server";
 import { createServiceClient } from "@/utils/supabase/service";
 import { OBJECTIF_COLONNES, type ActionObjectif, type Objectif, type PriveResume, type Suivi } from "@/lib/objectifs";
 import { MesObjectifs, type Automatique } from "./mes-objectifs";
+import { OngletsObjectifs } from "../onglets";
 
 export default async function MesObjectifsPage({ searchParams }: { searchParams: Promise<{ de?: string }> }) {
   const me = await getCurrentPerson();
@@ -58,6 +59,7 @@ export default async function MesObjectifsPage({ searchParams }: { searchParams:
 
   return (
     <div>
+      <OngletsObjectifs me={me} actif="mes" />
       {lectureSeule && (
         <Link href="/objectifs/suivis" className="mb-3 flex items-center gap-1.5 text-sm text-muted">
           ← Suivis des objectifs
