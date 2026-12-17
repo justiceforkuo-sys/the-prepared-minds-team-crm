@@ -61,9 +61,11 @@ export async function ObjectifsAlerts({ moiId, aujourdhui }: { moiId: string; au
   if (parPersonne.size > 0) {
     const [reglages, periodes] = await Promise.all([chargerReglages(supabase), chargerPeriodes(supabase)]);
     const idsPers = [...parPersonne.keys()];
-    const [production, { data: manuelsData }] = await Promise.all([
+    const debutEcart = debutFenetre(aujourdhui, reglages.alertes.fenetre_ecart_semaines);
+    const [production, { data: manuelsData }, activites] = await Promise.all([
       chargerProduction(idsPers, periodes, aujourdhui),
       supabase.from("entonnoir_parametres").select("*").in("collaborateur_id", idsPers),
+      Promise.all(idsPers.map(async (id) => [id, await chargerActivite(id, debutEcart)] as const)).then((l) => new Map(l)),
     ]);
     const manuels = new Map(((manuelsData as ({ collaborateur_id: string } & Record<string, unknown>)[] | null) ?? []).map((m) => [m.collaborateur_id, m]));
     const al = reglages.alertes;
@@ -81,8 +83,8 @@ export async function ObjectifsAlerts({ moiId, aujourdhui }: { moiId: string; au
         const { parametres } = parametresPour(reglages.entonnoir, (manuels.get(id) as never) ?? null, prod?.contrats90 ?? 0, prod?.unites90 ?? 0);
         const requis = calculRebours(vise.unites, parametres).dv1PlanifiesSemaine;
         if (requis > 0) {
-          const act = await chargerActivite(id, debutFenetre(aujourdhui, al.fenetre_ecart_semaines));
-          const r = ratioRythme(sommeDepuis(act.dvPlanifies, debutFenetre(aujourdhui, al.fenetre_ecart_semaines), aujourdhui), al.fenetre_ecart_semaines, requis);
+          const act = activites.get(id);
+          const r = ratioRythme(act ? sommeDepuis(act.dvPlanifies, debutEcart, aujourdhui) : 0, al.fenetre_ecart_semaines, requis);
           if (r.ratio < 1 - al.ecart_alerte) {
             alertes.push({ cle: `ecart-${id}`, collaborateurId: id, niveau: "orange", texte: `rythme réel à ${Math.round(r.ratio * 100)} % de ce que demande l'objectif sur ${al.fenetre_ecart_semaines} semaines : recaler la date ou le rythme ?` });
           }
