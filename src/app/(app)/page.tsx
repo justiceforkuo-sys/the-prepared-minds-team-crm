@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { getCurrentPerson } from "@/lib/current-person";
 import { createClient } from "@/utils/supabase/server";
 import { brusselsNow, daysSince, mondayOf, toISO } from "@/lib/pilotage";
@@ -258,7 +259,9 @@ export default async function TodayPage() {
       <IdeesReminder count={ideesPending ?? 0} isFriday={now.getDay() === 5} />
       <SolutionsAlerts items={solutionsToReview} />
       <ParcoursAlerts alerts={parcoursAlerts} />
-      <ObjectifsAlerts moiId={person.id} aujourdhui={today} />
+      <Suspense fallback={null}>
+        <ObjectifsAlerts moiId={person.id} aujourdhui={today} />
+      </Suspense>
       <CandidatesToCall items={callbacks} />
       <TodayBoard
         personId={person.id}
