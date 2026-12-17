@@ -191,7 +191,7 @@ export default async function EquipeObjectifsPage() {
                       <span className="block text-[11px] text-muted">
                         {dateCourte(l.prochain.j.date_jalon)}
                         {l.prochain.e.depasse ? " · dépassé" : ""}
-                        {l.prochain.e.manuel ? " · manuel" : ""}
+                        {!l.prochain.e.capable ? " · manuel" : ""}
                       </span>
                     </>
                   ) : (

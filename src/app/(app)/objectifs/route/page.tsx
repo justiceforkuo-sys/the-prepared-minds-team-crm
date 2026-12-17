@@ -59,7 +59,7 @@ export default async function RouteObjectifsPage({ searchParams }: { searchParam
   const jalons: JalonAffiche[] = ((jData as Jalon[] | null) ?? []).map((j) => {
     const o = objectifs.find((x) => x.id === j.objectif_id) as ObjectifLite;
     const e = etatJalon(j, o, ctx, periodes, aujourdhui);
-    return { id: j.id, trimestre: j.trimestre, date: j.date_jalon, libelle: j.libelle, numero: o.numero, atteint: e.atteint, auto: e.auto, manuel: e.manuel, depasse: e.depasse };
+    return { id: j.id, trimestre: j.trimestre, date: j.date_jalon, libelle: j.libelle, numero: o.numero, atteint: e.atteint, auto: e.auto, manuel: !e.capable, depasse: e.depasse };
   });
 
   const finSemaine = plusJours(lundi, 6);

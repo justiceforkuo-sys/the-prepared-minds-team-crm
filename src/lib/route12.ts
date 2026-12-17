@@ -196,6 +196,9 @@ export interface EtatJalon {
   atteint: boolean;
   /** coché par le CRM (indicateur) et non à la main */
   auto: boolean;
+  /** le CRM sait mesurer ce jalon tout seul (unités par mois, collaborateurs en direct), hors FA et FT2 */
+  capable: boolean;
+  /** marqué manuel, ou touche au FA / FT2 */
   manuel: boolean;
   depasse: boolean;
 }
@@ -203,18 +206,18 @@ export interface EtatJalon {
 export function etatJalon(j: Jalon, o: ObjectifLite, ctx: ContextePerso, periodes: PeriodeOvb[], aujourdhui: string): EtatJalon {
   const manuel = jalonManuel(j, o);
   const depassePossible = j.date_jalon < aujourdhui;
-  if (j.atteint_le) return { atteint: true, auto: false, manuel, depasse: false };
   const capable = !manuel && j.cible !== null && ((o.indicateur === "unites" && o.recurrence === "mois") || o.indicateur === "collabs");
+  if (j.atteint_le) return { atteint: true, auto: false, capable, manuel, depasse: false };
   if (capable) {
     if (o.indicateur === "unites") {
       const cle = periodeDe(periodes, j.date_jalon);
       const commence = debutPeriode(periodes, cle) <= aujourdhui;
-      if (commence && (ctx.unites[cle] ?? 0) >= (j.cible as number)) return { atteint: true, auto: true, manuel, depasse: false };
+      if (commence && (ctx.unites[cle] ?? 0) >= (j.cible as number)) return { atteint: true, auto: true, capable, manuel, depasse: false };
     } else if (ctx.directs >= (j.cible as number)) {
-      return { atteint: true, auto: true, manuel, depasse: false };
+      return { atteint: true, auto: true, capable, manuel, depasse: false };
     }
   }
-  return { atteint: false, auto: false, manuel, depasse: depassePossible };
+  return { atteint: false, auto: false, capable, manuel, depasse: depassePossible };
 }
 
 // ---------------------------------------------------------------- rythme et couleur
@@ -234,12 +237,6 @@ export function ratioRythme(dvPlanifiesFenetre: number, semaines: number, requis
 }
 
 /** vert = à l'heure · orange = sous le seuil sur la fenêtre courte · rouge = au moins un jalon dépassé et non atteint. */
-export function couleurPerso(jalonDepasse: boolean, ratioCourt: number | null): Couleur {
-  if (jalonDepasse) return "rouge";
-  if (ratioCourt === null) return "inconnu";
-  return "vert";
-}
-
 export function couleurAvecSeuil(jalonDepasse: boolean, ratioCourt: number | null, seuilOrange: number): Couleur {
   if (jalonDepasse) return "rouge";
   if (ratioCourt === null) return "inconnu";

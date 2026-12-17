@@ -59,8 +59,7 @@ export function Frise({ jalons, trimestres, courant }: { jalons: JalonAffiche[];
                           <div className={`font-bold ${j.atteint ? "text-green" : "text-ink"}`}>{j.libelle}</div>
                           <div className="text-[11px] text-muted">
                             {dateCourte(j.date)} · objectif n°{j.numero}
-                            {j.atteint && j.auto ? " · coché par le CRM" : ""}
-                            {j.manuel ? " · à cocher à la main" : j.auto ? "" : " · suivi par le CRM"}
+                            {j.manuel ? " · à cocher à la main" : j.auto ? " · coché par le CRM" : " · calculé par le CRM"}
                             {j.depasse && !j.atteint ? " · dépassé" : ""}
                           </div>
                         </div>
